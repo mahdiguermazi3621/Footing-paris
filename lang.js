@@ -1,0 +1,93 @@
+// français | anglais | espagnol | chinois | arabe | allemand
+const TEXTES = `Départ : adresse, monument, station…|Start: address, landmark, station…|Salida: dirección, monumento, estación…|起点：地址、景点、车站…|الانطلاق: عنوان، معلم، محطة…|Start: Adresse, Sehenswürdigkeit, Station…
+Afficher ou réduire le panneau|Show or hide panel|Mostrar u ocultar panel|显示或收起面板|إظهار أو إخفاء اللوحة|Leiste ein-/ausblenden
+Distance la plus proche|Closest distance|Distancia más cercana|距离最接近|أقرب مسافة|Passendste Distanz
+Le plus plat|Flattest|El más llano|最平坦|الأكثر استواءً|Am flachsten
+Le plus touristique|Most sightseeing|El más turístico|观光最多|الأكثر سياحة|Am meisten Sehenswertes
+Distance (km)|Distance (km)|Distancia (km)|距离（公里）|المسافة (كم)|Distanz (km)
+Durée (min)|Time (min)|Duración (min)|时间（分钟）|المدة (دقيقة)|Dauer (min)
+Trouver mes circuits|Find my routes|Buscar mis rutas|查找路线|ابحث عن مساراتي|Strecken finden
+Suivre ma position|Track my position|Seguir mi posición|跟踪我的位置|تتبع موقعي|Position verfolgen
+Arrêter le suivi|Stop tracking|Detener seguimiento|停止跟踪|إيقاف التتبع|Verfolgung beenden
+Suivi arrêté.|Tracking stopped.|Seguimiento detenido.|已停止跟踪。|توقف التتبع.|Verfolgung beendet.
+Aucun circuit n’est garanti sûr.|No route is guaranteed to be safe.|Ninguna ruta se garantiza segura.|不保证任何路线安全。|لا يوجد مسار مضمون الأمان.|Keine Strecke ist garantiert sicher.
+⭐ Favori|⭐ Save|⭐ Favorito|⭐ 收藏|⭐ مفضلة|⭐ Favorit
+💧 Eau, WC|💧 Water, WC|💧 Agua, WC|💧 水、厕所|💧 ماء، مراحيض|💧 Wasser, WC
+🌤️ Météo|🌤️ Weather|🌤️ Tiempo|🌤️ 天气|🌤️ الطقس|🌤️ Wetter
+Signaler un problème sur la carte|Report a problem on the map|Señalar un problema en el mapa|在地图上报告问题|أبلغ عن مشكلة على الخريطة|Problem auf der Karte melden
+Les signalements restent sur ce téléphone. Utilisez « Partager » pour les envoyer.|Reports stay on this phone. Use “Share” to send them.|Los avisos quedan en este teléfono. Use «Compartir» para enviarlos.|报告仅保存在本机。请用“分享”发送。|تبقى البلاغات في هذا الهاتف. استخدم «مشاركة» لإرسالها.|Meldungen bleiben auf diesem Handy. Zum Senden „Teilen“ nutzen.
+Signalements|Reports|Avisos|问题报告|البلاغات|Meldungen
+Aucun favori.|No favorites.|Sin favoritos.|暂无收藏。|لا توجد مفضلة.|Keine Favoriten.
+Favoris|Favorites|Favoritos|收藏夹|المفضلة|Favoriten
+Réglages|Settings|Ajustes|设置|الإعدادات|Einstellungen
+Courir|Run|Correr|跑步|الجري|Laufen
+Clé OpenRouteService|OpenRouteService key|Clave de OpenRouteService|OpenRouteService 密钥|مفتاح OpenRouteService|OpenRouteService-Schlüssel
+Mémoriser la clé sur ce téléphone (à éviter sur un appareil partagé)|Remember key on this phone (not on shared devices)|Guardar la clave en este teléfono (no en equipos compartidos)|在本机记住密钥（共用设备勿选）|احفظ المفتاح في هذا الهاتف (ليس على جهاز مشترك)|Schlüssel speichern (nicht auf geteilten Geräten)
+Allure (min/km)|Pace (min/km)|Ritmo (min/km)|配速（分钟/公里）|الوتيرة (دقيقة/كم)|Tempo (min/km)
+Confidentialité et aide|Privacy and help|Privacidad y ayuda|隐私与帮助|الخصوصية والمساعدة|Datenschutz und Hilfe
+Le départ tapé ou votre position est envoyé à OpenRouteService (HeiGIT). La carte vient d’OpenStreetMap. L’eau et les toilettes sont demandées à Overpass et la météo à Open-Meteo, avec des points du circuit. Le suivi de position n’est pas enregistré.|Your typed start or position is sent to OpenRouteService (HeiGIT). Map data: OpenStreetMap, served by OpenFreeMap. Route points are sent to Overpass (water, toilets) and Open-Meteo (weather). Tracking is not recorded.|La salida escrita o su posición se envía a OpenRouteService (HeiGIT). Mapa: OpenStreetMap vía OpenFreeMap. Puntos de la ruta van a Overpass (agua, aseos) y Open-Meteo (tiempo). El seguimiento no se guarda.|输入的起点或您的位置会发送给 OpenRouteService（HeiGIT）。地图来自 OpenStreetMap（由 OpenFreeMap 提供）。路线点会发送给 Overpass（饮水、厕所）和 Open-Meteo（天气）。位置跟踪不会保存。|تُرسل نقطة الانطلاق أو موقعك إلى OpenRouteService (HeiGIT). الخريطة من OpenStreetMap عبر OpenFreeMap. تُرسل نقاط المسار إلى Overpass (الماء والمراحيض) وOpen-Meteo (الطقس). لا يُحفظ التتبع.|Eingegebener Start oder Position gehen an OpenRouteService (HeiGIT). Karte: OpenStreetMap über OpenFreeMap. Streckenpunkte gehen an Overpass (Wasser, WC) und Open-Meteo (Wetter). Die Verfolgung wird nicht gespeichert.
+Gardez l’écran allumé pendant le suivi. L’éclairage, la fréquentation et les horaires des parcs ne sont pas vérifiés.|Keep the screen on while tracking. Lighting, crowds and park hours are not checked.|Mantenga la pantalla encendida. No se verifican alumbrado, afluencia ni horarios de parques.|跟踪时请保持屏幕常亮。照明、人流和公园开放时间未经核实。|أبقِ الشاشة مضاءة أثناء التتبع. الإنارة والازدحام ومواعيد الحدائق غير مُتحقق منها.|Bildschirm eingeschaltet lassen. Beleuchtung, Andrang und Parkzeiten sind nicht geprüft.
+Choisissez votre départ.|Choose your start.|Elija su salida.|选择起点。|اختر نقطة الانطلاق.|Wähle deinen Start.
+Indiquez une distance ou une durée.|Enter a distance or time.|Indique distancia o duración.|输入距离或时间。|حدد المسافة أو المدة.|Gib Distanz oder Dauer an.
+Comparez trois boucles et partez courir.|Compare three loops and go.|Compare tres circuitos y a correr.|比较三条环线，开跑。|قارن ثلاث حلقات وانطلق.|Vergleiche drei Runden und lauf los.
+Commencer|Start|Empezar|开始|ابدأ|Los geht’s
+Remplissez la clé, la valeur et l’allure.|Fill in key, value and pace.|Complete clave, valor y ritmo.|请填写密钥、数值和配速。|أدخل المفتاح والقيمة والوتيرة.|Schlüssel, Wert und Tempo ausfüllen.
+Calcul des boucles…|Calculating loops…|Calculando rutas…|正在计算路线…|جارٍ حساب المسارات…|Strecken werden berechnet…
+Touchez un circuit pour le voir.|Tap a route to view it.|Toque una ruta para verla.|点按路线查看。|المس مسارًا لعرضه.|Strecke antippen.
+Saisissez d’abord votre clé pour voir les suggestions.|Enter your key first.|Introduzca primero su clave.|请先输入密钥。|أدخل المفتاح أولًا.|Zuerst Schlüssel eingeben.
+Saisissez une adresse ou utilisez votre position.|Enter an address or use your position.|Escriba una dirección o use su posición.|请输入地址或使用定位。|أدخل عنوانًا أو استخدم موقعك.|Adresse eingeben oder Position nutzen.
+Départ choisi.|Start selected.|Salida elegida.|已选起点。|تم اختيار الانطلاق.|Start gewählt.
+Recherche de votre position…|Locating you…|Buscando su posición…|正在定位…|جارٍ تحديد موقعك…|Position wird gesucht…
+Position trouvée.|Position found.|Posición encontrada.|已定位。|تم تحديد الموقع.|Position gefunden.
+Position refusée ou introuvable.|Position denied or unavailable.|Posición denegada o no disponible.|定位被拒绝或不可用。|تعذر تحديد الموقع.|Position verweigert oder nicht verfügbar.
+Recommandé|Recommended|Recomendada|推荐|موصى به|Empfohlen
+Circuit |Route |Ruta |路线 |المسار |Strecke 
+Montée : |Climb: |Subida: |爬升：|الصعود: |Anstieg: 
+Près de : |Near: |Cerca de: |途经：|بالقرب من: |In der Nähe: 
+Voir : |View: |Ver: |查看：|عرض: |Ansehen: 
+Supprimer|Delete|Eliminar|删除|حذف|Löschen
+Partager|Share|Compartir|分享|مشاركة|Teilen
+Nom du circuit|Route name|Nombre de la ruta|路线名称|اسم المسار|Streckenname
+Ajouté aux favoris.|Added to favorites.|Añadida a favoritos.|已收藏。|أُضيف إلى المفضلة.|Zu Favoriten hinzugefügt.
+Touchez l’endroit du problème sur la carte.|Tap the problem spot on the map.|Toque el lugar del problema.|请在地图上点按问题位置。|المس موقع المشكلة على الخريطة.|Problemstelle auf der Karte antippen.
+Quel est le problème ? (travaux, passage désagréable…)|What is the problem? (works, unpleasant spot…)|¿Cuál es el problema? (obras, tramo molesto…)|是什么问题？（施工、路段不佳…）|ما المشكلة؟ (أشغال، ممر مزعج…)|Was ist das Problem? (Baustelle, unangenehme Stelle…)`;
+const LANGUES = ['fr','en','es','zh','ar','de'];
+let langue = navigator.language.slice(0,2);
+try { langue = localStorage.getItem('langue') || langue; } catch (e) {}
+if (!LANGUES.includes(langue)) langue = 'fr';
+const table = TEXTES.split('\n').map(l => l.split('|')).sort((a,b) => b[0].length - a[0].length);
+function tr(texte) {
+  const i = LANGUES.indexOf(langue);
+  return i ? table.reduce((t, l) => t.split(l[0]).join(l[i]), texte) : texte;
+}
+function traduire(n) {
+  if (n.nodeType === 3) {
+    if (n.nodeValue !== n.sortie) n.source = n.nodeValue;
+    const s = tr(n.source);
+    n.sortie = s;
+    if (n.nodeValue !== s) n.nodeValue = s;
+  } else if (n.nodeType === 1 && n.tagName !== 'SCRIPT') {
+    if (n.placeholder) { n.source = n.source || n.placeholder; n.placeholder = tr(n.source); }
+    n.childNodes.forEach(traduire);
+  }
+}
+const alerte = window.alert.bind(window), question = window.prompt.bind(window);
+window.alert = t => alerte(tr(t));
+window.prompt = (t, d) => question(tr(t), d);
+document.querySelectorAll('.langue').forEach(s => {
+  s.value = langue;
+  s.onchange = () => {
+    langue = s.value;
+    try { localStorage.setItem('langue', langue); } catch (e) {}
+    appliquer();
+  };
+});
+function appliquer() {
+  document.documentElement.lang = langue;
+  document.documentElement.dir = langue === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('.langue').forEach(s => s.value = langue);
+  traduire(document.body);
+}
+new MutationObserver(m => m.forEach(x => x.type === 'characterData' ? traduire(x.target) : x.addedNodes.forEach(traduire)))
+  .observe(document.body, {subtree:true, childList:true, characterData:true});
+appliquer();

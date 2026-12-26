@@ -15,7 +15,7 @@ body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--fond);color:va
 input,select,button{box-sizing:border-box;width:100%;padding:11px;margin:4px 0;font:inherit;border:1px solid var(--vert);border-radius:12px;background:var(--carte);color:var(--texte)}
 [hidden]{display:none!important}
 small{display:block}
-#map{position:fixed;inset:0 0 62px 0}
+#map{direction:ltr;position:fixed;inset:0 0 62px 0}
 .leaflet-top{top:70px}
 .haut{position:fixed;top:8px;left:8px;right:8px;z-index:1000}
 .ligne{display:flex;gap:6px}
@@ -66,6 +66,7 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <small>Les signalements restent sur ce téléphone. Utilisez « Partager » pour les envoyer.</small>
 <div id="signalements"></div></section>
 <section id="reglages" class="page" hidden><h2>Réglages</h2>
+<select class="langue" aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option><option value="de">Deutsch</option></select>
 <label>Clé OpenRouteService<input id="cle" type="password" autocomplete="off"></label>
 <label class="ligne"><input id="memo" type="checkbox" style="flex:0 0 24px"><span>Mémoriser la clé sur ce téléphone (à éviter sur un appareil partagé)</span></label>
 <label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
@@ -73,14 +74,21 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <p>Le départ tapé ou votre position est envoyé à OpenRouteService (HeiGIT). La carte vient d’OpenStreetMap. L’eau et les toilettes sont demandées à Overpass et la météo à Open-Meteo, avec des points du circuit. Le suivi de position n’est pas enregistré.</p>
 <p>Gardez l’écran allumé pendant le suivi. L’éclairage, la fréquentation et les horaires des parcs ne sont pas vérifiés.</p></section>
 <nav><button data-page="courir" class="choisi">🏃<br>Courir</button><button data-page="favpage">⭐<br>Favoris</button><button data-page="sigpage">⚠️<br>Signalements</button><button data-page="reglages">⚙️<br>Réglages</button></nav>
-<div id="accueil" hidden><h1>Footing Paris</h1><p>Choisissez votre départ.<br>Indiquez une distance ou une durée.<br>Comparez trois boucles et partez courir.</p><button id="commencer">Commencer</button></div>
+<div id="accueil" hidden><h1>Footing Paris</h1><select class="langue" aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option><option value="de">Deutsch</option></select><p>Choisissez votre départ.<br>Indiquez une distance ou une durée.<br>Comparez trois boucles et partez courir.</p><button id="commencer">Commencer</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const API = 'https://api.heigit.org';
 const LIEUX = [['Louvre',48.8606,2.3376],['Champs-Élysées',48.8698,2.3078],['Tour Eiffel',48.8584,2.2945],['Notre-Dame',48.853,2.3499],['Jardin du Luxembourg',48.8462,2.3372],['Tuileries',48.8635,2.3275],['Parc Monceau',48.8797,2.309],['Buttes-Chaumont',48.8809,2.3828],['Canal Saint-Martin',48.872,2.3655],['Seine (Pont Neuf)',48.857,2.3414],['Seine (Pont d’Iéna)',48.8598,2.2923]];
 const carte = L.map('map').setView([48.8566,2.3522],12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(carte);
+const secours = () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(carte);
+try {
+  L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty', attribution:'OpenFreeMap © OpenMapTiles © OpenStreetMap'}).addTo(carte);
+  carte.setMaxZoom(19);
+} catch (e) { secours(); }
 let position = null, trace = null;
 
 let attente, demande = null;
@@ -100,7 +108,7 @@ $('adresse').oninput = () => {
   attente = setTimeout(async () => {
     demande = new AbortController();
     try {
-      const p = new URLSearchParams({api_key:cle, text:q, lang:'fr', size:8, 'focus.point.lat':48.8566, 'focus.point.lon':2.3522, 'boundary.rect.min_lat':48.815, 'boundary.rect.max_lat':48.903, 'boundary.rect.min_lon':2.224, 'boundary.rect.max_lon':2.470});
+      const p = new URLSearchParams({api_key:cle, text:q, lang:langue, size:8, 'focus.point.lat':48.8566, 'focus.point.lon':2.3522, 'boundary.rect.min_lat':48.815, 'boundary.rect.max_lat':48.903, 'boundary.rect.min_lon':2.224, 'boundary.rect.max_lon':2.470});
       const d = await appel(API + '/pelias/v1/autocomplete?' + p, {signal:demande.signal});
       $('msg').textContent = d.features.length ? '' : 'Aucune suggestion. Essayez un autre nom.';
       d.features.forEach(f => {
@@ -384,5 +392,6 @@ $('commencer').onclick = () => {
   if (!$('cle').value) aller('reglages');
 };
 </script>
+<script src="lang.js"></script>
 </body>
 </html>
