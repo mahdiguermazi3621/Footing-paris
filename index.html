@@ -42,6 +42,19 @@ small{display:block}
 <small>Le suivi reste affiché sur la carte et n’est pas enregistré. Gardez l’écran allumé.</small>
 <div id="map"></div>
 <div id="liste"></div>
+<div id="actions" hidden>
+<button id="gpx">Exporter en GPX</button>
+<button id="fav">Ajouter aux favoris</button>
+<button id="eau">Voir eau et toilettes</button>
+<button id="meteo">Météo et qualité de l’air</button>
+<p id="info"></p>
+</div>
+<h2>Favoris</h2>
+<div id="favoris"></div>
+<h2>Signalements</h2>
+<button id="signaler">Signaler un problème sur la carte</button>
+<small>Les signalements restent sur ce téléphone. Utilisez « Partager » pour les envoyer.</small>
+<div id="signalements"></div>
 <small>Aucun circuit n’est garanti sûr. L’éclairage, la fréquentation et les horaires des parcs ne sont pas encore vérifiés.</small>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -119,7 +132,12 @@ function lieux(points) {
   return LIEUX.filter(([, lat, lon]) => points.some(p => carte.distance([p[1], p[0]], [lat, lon]) < 250)).map(l => l[0]);
 }
 
+let actif = null;
 function montrer(c, bouton) {
+  actif = c;
+  points.clearLayers();
+  $('info').textContent = '';
+  $('actions').hidden = false;
   if (trace) trace.remove();
   trace = L.polyline(c.points.map(p => [p[1], p[0]]), {color:'#e0457b', weight:5}).addTo(carte);
   carte.fitBounds(trace.getBounds());
@@ -157,6 +175,8 @@ $('go').onclick = async () => {
   $('msg').textContent = 'Calcul des boucles…';
   $('liste').textContent = '';
   if (trace) trace.remove();
+  points.clearLayers();
+  $('actions').hidden = true;
   try {
     const start = await depart(cle);
     const circuits = await Promise.all([1,2,3].map(async seed => {
@@ -192,6 +212,113 @@ $('go').onclick = async () => {
   }
   $('go').disabled = false;
 };
+
+const points = L.layerGroup().addTo(carte), alertes = L.layerGroup().addTo(carte);
+function lire(nom) {
+  try { return JSON.parse(localStorage.getItem(nom)) || []; } catch (e) { return []; }
+}
+function ecrire(nom, liste) {
+  try { localStorage.setItem(nom, JSON.stringify(liste)); return true; }
+  catch (e) { $('msg').textContent = 'Enregistrement impossible sur ce navigateur.'; return false; }
+}
+function bouton(parent, texte, action) {
+  const b = document.createElement('button');
+  b.textContent = texte;
+  b.onclick = action;
+  parent.append(b);
+}
+
+$('gpx').onclick = () => {
+  const pts = actif.points.map(p => '<trkpt lat="' + p[1] + '" lon="' + p[0] + '">' + (p[2] == null ? '' : '<ele>' + p[2] + '</ele>') + '</trkpt>').join('');
+  const xml = '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Footing Paris" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Footing Paris</name><trkseg>' + pts + '</trkseg></trk></gpx>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([xml], {type:'application/gpx+xml'}));
+  a.download = 'footing-' + actif.km.toFixed(1) + 'km.gpx';
+  a.click();
+};
+
+function afficherFavoris() {
+  const liste = lire('favoris');
+  $('favoris').textContent = liste.length ? '' : 'Aucun favori.';
+  liste.forEach((c, i) => {
+    bouton($('favoris'), 'Voir : ' + c.nom, () => { montrer(c); $('map').scrollIntoView(); });
+    bouton($('favoris'), 'Supprimer : ' + c.nom, () => { liste.splice(i, 1); ecrire('favoris', liste); afficherFavoris(); });
+  });
+}
+$('fav').onclick = () => {
+  const nom = prompt('Nom du circuit', actif.km.toFixed(1) + ' km');
+  if (!nom) return;
+  if (ecrire('favoris', [...lire('favoris'), {...actif, nom}])) $('info').textContent = 'Ajouté aux favoris.';
+  afficherFavoris();
+};
+
+$('eau').onclick = async () => {
+  const c = actif, pas = Math.max(1, Math.ceil(c.points.length / 80));
+  const ligne = c.points.filter((p, i) => i % pas === 0 || i === c.points.length - 1).map(p => p[1] + ',' + p[0]).join(',');
+  $('info').textContent = 'Recherche…';
+  try {
+    const d = await appel('https://overpass-api.de/api/interpreter', {method:'POST', body:new URLSearchParams({data:'[out:json][timeout:25];node[amenity~"^(drinking_water|toilets)$"](around:150,' + ligne + ');out;'})});
+    if (c !== actif) return;
+    points.clearLayers();
+    let eau = 0, wc = 0;
+    d.elements.forEach(e => {
+      const estEau = e.tags.amenity === 'drinking_water';
+      estEau ? eau++ : wc++;
+      L.circleMarker([e.lat, e.lon], {radius:7, color:estEau ? '#1565ff' : '#8b4bc2'}).bindTooltip(estEau ? 'Eau potable' : 'Toilettes').addTo(points);
+    });
+    $('info').textContent = eau + ' points d’eau (bleu) et ' + wc + ' toilettes (violet) près du circuit, selon OpenStreetMap. Ouverture non vérifiée.';
+  } catch (e) { $('info').textContent = 'Service indisponible. Réessayez plus tard.'; }
+};
+
+$('meteo').onclick = async () => {
+  const c = actif, ou = 'latitude=' + c.points[0][1] + '&longitude=' + c.points[0][0];
+  $('info').textContent = 'Chargement…';
+  try {
+    const [m, a] = await Promise.all([
+      appel('https://api.open-meteo.com/v1/forecast?' + ou + '&current=temperature_2m,precipitation,wind_speed_10m'),
+      appel('https://air-quality-api.open-meteo.com/v1/air-quality?' + ou + '&current=european_aqi')
+    ]);
+    if (c !== actif) return;
+    const q = a.current.european_aqi;
+    const niveau = q == null ? 'inconnue' : q <= 20 ? 'bonne' : q <= 40 ? 'correcte' : q <= 60 ? 'moyenne' : q <= 80 ? 'mauvaise' : 'très mauvaise';
+    $('info').textContent = 'Maintenant : ' + m.current.temperature_2m + ' °C, pluie ' + m.current.precipitation + ' mm, vent ' + m.current.wind_speed_10m + ' km/h, qualité de l’air ' + niveau + '. Source : Open-Meteo.';
+  } catch (e) { $('info').textContent = 'Météo indisponible.'; }
+};
+
+function afficherAlertes() {
+  const liste = lire('alertes');
+  alertes.clearLayers();
+  $('signalements').textContent = '';
+  liste.forEach((s, i) => {
+    const p = document.createElement('p');
+    p.textContent = s.date + ' : ' + s.texte;
+    $('signalements').append(p);
+    L.circleMarker([s.lat, s.lon], {radius:8, color:'#e08600'}).bindTooltip(p.cloneNode(true)).addTo(alertes);
+    bouton($('signalements'), 'Partager', async () => {
+      const texte = 'Footing Paris, ' + s.date + ' : ' + s.texte + ' https://www.openstreetmap.org/?mlat=' + s.lat + '&mlon=' + s.lon + '#map=18/' + s.lat + '/' + s.lon;
+      try { await navigator.share({text:texte}); }
+      catch (e) { if (e.name !== 'AbortError') prompt('Copiez ce message', texte); }
+    });
+    bouton($('signalements'), 'Supprimer', () => { liste.splice(i, 1); ecrire('alertes', liste); afficherAlertes(); });
+  });
+}
+let enSignalement = false;
+$('signaler').onclick = () => {
+  enSignalement = true;
+  $('msg').textContent = 'Touchez l’endroit du problème sur la carte.';
+  $('map').scrollIntoView();
+};
+carte.on('click', e => {
+  if (!enSignalement) return;
+  enSignalement = false;
+  const texte = prompt('Quel est le problème ? (travaux, passage désagréable…)');
+  if (texte) ecrire('alertes', [...lire('alertes'), {lat:e.latlng.lat.toFixed(6), lon:e.latlng.lng.toFixed(6), texte, date:new Date().toLocaleDateString('fr-FR')}]);
+  $('msg').textContent = '';
+  afficherAlertes();
+});
+
+afficherFavoris();
+afficherAlertes();
 </script>
 </body>
 </html>
