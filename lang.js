@@ -1,5 +1,9 @@
 // français | anglais | espagnol | chinois | arabe | allemand
-const TEXTES = `▶ Démarrer la course|▶ Start run|▶ Empezar carrera|▶ 开始跑步|▶ ابدأ الجري|▶ Lauf starten
+const TEXTES = `📷 Prendre une photo|📷 Take a photo|📷 Hacer una foto|📷 拍照|📷 التقط صورة|📷 Foto aufnehmen
+Partager ma photo|Share my photo|Compartir mi foto|分享照片|شارك صورتي|Mein Foto teilen
+Photo illisible.|Cannot read photo.|No se puede leer la foto.|无法读取照片。|تعذرت قراءة الصورة.|Foto nicht lesbar.
+Partage impossible sur ce navigateur.|Sharing not supported here.|No se puede compartir aquí.|此浏览器无法分享。|المشاركة غير ممكنة في هذا المتصفح.|Teilen hier nicht möglich.
+▶ Démarrer la course|▶ Start run|▶ Empezar carrera|▶ 开始跑步|▶ ابدأ الجري|▶ Lauf starten
 ▶ Reprendre|▶ Resume|▶ Reanudar|▶ 继续|▶ استئناف|▶ Fortsetzen
 ⏸ Pause|⏸ Pause|⏸ Pausa|⏸ 暂停|⏸ إيقاف مؤقت|⏸ Pause
 ■ Terminer|■ Finish|■ Terminar|■ 结束|■ إنهاء|■ Beenden

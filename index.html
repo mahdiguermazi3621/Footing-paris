@@ -59,6 +59,10 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <p id="info"></p></div>
 <p id="compteur"></p><p id="hors" role="alert"></p>
 <div class="ligne"><button id="lancer">▶ Démarrer la course</button><button id="finir" hidden>■ Terminer</button></div>
+<button id="photo">📷 Prendre une photo</button>
+<input id="fichier" type="file" accept="image/*" hidden>
+<img id="apercu" alt="" style="max-width:100%;border-radius:12px" hidden>
+<button id="envoyer" hidden>Partager ma photo</button>
 <button id="suivi">Suivre ma position</button>
 <small>Aucun circuit n’est garanti sûr.</small>
 </div></section>
@@ -492,6 +496,35 @@ function afficherSorties() {
     afficherSorties();
   };
 });
+</script>
+<script>
+let photo = null;
+$('photo').onclick = () => $('fichier').click();
+$('fichier').onchange = async () => {
+  const f = $('fichier').files[0];
+  if (!f) return;
+  try {
+    // l'image est redessinée pour retirer la position GPS enregistrée dans le fichier
+    const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * k;
+    c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+    photo = new File([blob], 'footing-paris.jpg', {type:'image/jpeg'});
+    $('apercu').src = URL.createObjectURL(blob);
+    $('apercu').hidden = $('envoyer').hidden = false;
+  } catch (e) { $('msg').textContent = 'Photo illisible.'; }
+  $('fichier').value = '';
+};
+$('envoyer').onclick = async () => {
+  try {
+    if (!navigator.canShare || !navigator.canShare({files:[photo]})) throw new Error();
+    await navigator.share({files:[photo], text:'Footing Paris 🏃 ' + location.href.split('#')[0]});
+  } catch (e) {
+    if (e.name !== 'AbortError') $('msg').textContent = 'Partage impossible sur ce navigateur.';
+  }
+};
 </script>
 <script src="lang.js"></script>
 <script>afficherSorties();</script>
