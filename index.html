@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footing Paris</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--fond:#eef3f1;--texte:#12302b;--carte:#fff;--vert:#0b6e54}
+@media(prefers-color-scheme:dark){:root{--fond:#10201d;--texte:#e6f0ed;--carte:#19302b;--vert:#3fbf98;color-scheme:dark}}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--fond);color:var(--texte)}
+main{max-width:600px;margin:auto;padding:16px}
+input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:4px 0;font:inherit;border:1px solid var(--vert);border-radius:8px;background:var(--carte);color:var(--texte)}
+button{background:var(--vert);color:var(--fond);font-weight:600}
+button:disabled{opacity:.5}
+#map{height:55vh;margin:12px 0;border-radius:8px}
+#liste button{background:var(--carte);color:var(--texte);text-align:left;font-weight:400}
+#liste button.actif{border-width:3px}
+small{display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>Footing Paris</h1>
+<label>Clé OpenRouteService<input id="cle" type="password" autocomplete="off"></label>
+<small>La clé n’est pas enregistrée par cette page.</small>
+<label>Choisir par<select id="mode"><option value="km">Distance (km)</option><option value="min">Durée (minutes)</option></select></label>
+<input id="valeur" type="number" value="5" min="1" aria-label="Distance ou durée">
+<label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
+<label>Préférence<select id="pref"><option value="distance">Distance la plus proche</option><option value="plat">Le plus plat</option><option value="tour">Le plus touristique</option></select></label>
+<input id="adresse" placeholder="Adresse de départ à Paris" aria-label="Adresse de départ">
+<button id="gps">Utiliser ma position</button>
+<small>Votre départ (adresse ou position) est envoyé à OpenRouteService (HeiGIT) pour calculer les boucles. La carte vient d’OpenStreetMap.</small>
+<button id="go">Trouver mes circuits</button>
+<p id="msg" role="status"></p>
+<div id="map"></div>
+<div id="liste"></div>
+<small>Aucun circuit n’est garanti sûr. L’éclairage, la fréquentation et les horaires des parcs ne sont pas encore vérifiés.</small>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://api.heigit.org';
+const LIEUX = [['Louvre',48.8606,2.3376],['Champs-Élysées',48.8698,2.3078],['Tour Eiffel',48.8584,2.2945],['Notre-Dame',48.853,2.3499],['Jardin du Luxembourg',48.8462,2.3372],['Tuileries',48.8635,2.3275],['Parc Monceau',48.8797,2.309],['Buttes-Chaumont',48.8809,2.3828],['Canal Saint-Martin',48.872,2.3655],['Seine (Pont Neuf)',48.857,2.3414],['Seine (Pont d’Iéna)',48.8598,2.2923]];
+const carte = L.map('map').setView([48.8566,2.3522],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(carte);
+let position = null, trace = null;
+
+$('adresse').oninput = () => position = null;
+$('gps').onclick = () => {
+  $('msg').textContent = 'Recherche de votre position…';
+  navigator.geolocation.getCurrentPosition(p => {
+    position = [p.coords.longitude, p.coords.latitude];
+    $('adresse').value = '';
+    $('msg').textContent = 'Position trouvée.';
+  }, () => $('msg').textContent = 'Position refusée ou introuvable. Saisissez une adresse.');
+};
+
+async function appel(url, options) {
+  const r = await fetch(url, options);
+  if (!r.ok) throw new Error('Erreur ' + r.status + ' : vérifiez la clé, le départ ou votre quota.');
+  return r.json();
+}
+
+async function depart(cle) {
+  if (position) return position;
+  const q = $('adresse').value.trim();
+  if (!q) throw new Error('Saisissez une adresse ou utilisez votre position.');
+  const d = await appel(API + '/pelias/v1/search?api_key=' + encodeURIComponent(cle) + '&focus.point.lat=48.8566&focus.point.lon=2.3522&size=1&text=' + encodeURIComponent(q + ', Paris'));
+  if (!d.features.length) throw new Error('Adresse introuvable.');
+  return d.features[0].geometry.coordinates;
+}
+
+function lieux(points) {
+  return LIEUX.filter(([, lat, lon]) => points.some(p => carte.distance([p[1], p[0]], [lat, lon]) < 250)).map(l => l[0]);
+}
+
+function montrer(c, bouton) {
+  if (trace) trace.remove();
+  trace = L.polyline(c.points.map(p => [p[1], p[0]]), {color:'#e0457b', weight:5}).addTo(carte);
+  carte.fitBounds(trace.getBounds());
+  document.querySelectorAll('#liste button').forEach(b => b.classList.toggle('actif', b === bouton));
+}
+
+$('go').onclick = async () => {
+  const cle = $('cle').value.trim(), valeur = +$('valeur').value, allure = +$('allure').value;
+  if (!cle || valeur <= 0 || allure <= 0) { $('msg').textContent = 'Remplissez la clé, la valeur et l’allure.'; return; }
+  const km = $('mode').value === 'km' ? valeur : valeur / allure;
+  $('go').disabled = true;
+  $('msg').textContent = 'Calcul des boucles…';
+  $('liste').textContent = '';
+  if (trace) trace.remove();
+  try {
+    const start = await depart(cle);
+    const circuits = await Promise.all([1,2,3].map(async seed => {
+      const d = await appel(API + '/openrouteservice/v2/directions/foot-walking/geojson', {
+        method:'POST',
+        headers:{Authorization:cle, 'Content-Type':'application/json'},
+        body:JSON.stringify({coordinates:[start], elevation:true, options:{round_trip:{length:Math.round(km*1000), points:4, seed}}})
+      });
+      const f = d.features[0], points = f.geometry.coordinates;
+      return {points, km:f.properties.summary.distance/1000, montee:f.properties.ascent, vus:lieux(points)};
+    }));
+    const pref = $('pref').value;
+    circuits.sort((a,b) => pref === 'plat' ? a.montee - b.montee
+      : pref === 'tour' ? b.vus.length - a.vus.length
+      : Math.abs(a.km - km) - Math.abs(b.km - km));
+    circuits.forEach((c,i) => {
+      const b = document.createElement('button');
+      b.textContent = (i ? 'Circuit ' + (i+1) : 'Recommandé') + ' : ' + c.km.toFixed(1) + ' km, environ ' + Math.round(c.km*allure) + ' min, montée ' + (c.montee == null ? 'inconnue' : Math.round(c.montee) + ' m') + (c.vus.length ? '. Près de : ' + c.vus.join(', ') : '');
+      b.onclick = () => montrer(c, b);
+      $('liste').append(b);
+      if (!i) montrer(c, b);
+    });
+    $('msg').textContent = 'Touchez un circuit pour le voir.';
+  } catch (e) {
+    $('msg').textContent = e.message;
+  }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
