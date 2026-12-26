@@ -6,11 +6,15 @@
 <title>Footing Paris</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
-<meta name="theme-color" content="#0b6e54">
+<meta name="theme-color" content="#002654">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{--fond:#eef3f1;--texte:#12302b;--carte:#fff;--vert:#0b6e54}
-@media(prefers-color-scheme:dark){:root{--fond:#10201d;--texte:#e6f0ed;--carte:#19302b;--vert:#3fbf98;color-scheme:dark}}
+:root{--fond:#f3f5fa;--texte:#0d1b36;--carte:#fff;--vert:#002654}
+@media(prefers-color-scheme:dark){:root:not([data-theme=clair]){--fond:#0b1324;--texte:#eaf0ff;--carte:#17223b;--vert:#8fb4ff;color-scheme:dark}
+:root:not([data-theme=clair]) #map canvas{filter:invert(1) hue-rotate(180deg)}}
+:root[data-theme=sombre]{--fond:#0b1324;--texte:#eaf0ff;--carte:#17223b;--vert:#8fb4ff;color-scheme:dark}
+:root[data-theme=sombre] #map canvas{filter:invert(1) hue-rotate(180deg)}
+nav .choisi{border-top:4px solid #ce1126}
 body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--fond);color:var(--texte)}
 input,select,button{box-sizing:border-box;width:100%;padding:11px;margin:4px 0;font:inherit;border:1px solid var(--vert);border-radius:12px;background:var(--carte);color:var(--texte)}
 [hidden]{display:none!important}
@@ -47,6 +51,8 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <div id="sugg"></div></div>
 <div class="feuille">
 <button id="plier">Afficher ou réduire le panneau</button>
+<button id="surprise" class="choisi">🎲 Surprends-moi (5 km)</button>
+<div class="ligne" id="themes"></div><p id="recit"></p><a id="image" target="_blank" hidden><img alt="" style="width:100%;border-radius:12px"><small>Photo : Wikipédia (crédits en touchant l’image)</small></a>
 <div class="ligne" id="rapides"><button data-km="3">3 km</button><button data-km="5" class="choisi">5 km</button><button data-km="10">10 km</button></div>
 <div class="ligne"><select id="mode" aria-label="Choisir par"><option value="km">Distance (km)</option><option value="min">Durée (min)</option></select>
 <input id="valeur" type="number" value="5" min="1" aria-label="Distance ou durée"></div>
@@ -67,6 +73,7 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <small>Aucun circuit n’est garanti sûr.</small>
 </div></section>
 <section id="favpage" class="page" hidden><h2>Favoris</h2><div id="favoris"></div>
+<h2>Mes badges</h2><div id="badges"></div>
 <h2>Mes sorties</h2>
 <label>Objectif de la semaine (km)<input id="objectif" type="number" min="0"></label>
 <progress id="barre" value="0" max="1" style="width:100%"></progress><p id="semaine"></p>
@@ -82,6 +89,8 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
 <label>Poids (kg), pour les calories<input id="poids" type="number" min="30" max="250"></label>
 <small>Les calories sont une estimation.</small>
+<label class="ligne"><input id="voix" type="checkbox" checked style="flex:0 0 24px"><span>Voix pendant la course</span></label>
+<select id="theme"><option value="auto">Thème automatique</option><option value="clair">Thème clair</option><option value="sombre">Thème sombre</option></select>
 <h3>Confidentialité et aide</h3>
 <p>Le départ tapé ou votre position est envoyé à OpenRouteService (HeiGIT). La carte vient d’OpenStreetMap. L’eau et les toilettes sont demandées à Overpass et la météo à Open-Meteo, avec des points du circuit. Le suivi de position n’est pas enregistré.</p>
 <p>Gardez l’écran allumé pendant le suivi. L’éclairage, la fréquentation et les horaires des parcs ne sont pas vérifiés.</p></section>
@@ -220,7 +229,7 @@ $('go').onclick = async () => {
       const boucle = longueur => appel(API + '/openrouteservice/v2/directions/foot-walking/geojson', {
         method:'POST',
         headers:{Authorization:cle, 'Content-Type':'application/json'},
-        body:JSON.stringify({coordinates:[start], elevation:true, options:{round_trip:{length:Math.round(longueur), points:4, seed}}})
+        body:JSON.stringify({coordinates:[start], elevation:true, options:{round_trip:{length:Math.round(longueur), points:4, seed:seed+graine}}})
       });
       const ecart = r => Math.abs(r.features[0].properties.summary.distance - km*1000);
       let d = await boucle(km*1000);
@@ -527,6 +536,7 @@ $('envoyer').onclick = async () => {
 };
 </script>
 <script src="lang.js"></script>
+<script src="plus.js"></script>
 <script>afficherSorties();</script>
 </body>
 </html>

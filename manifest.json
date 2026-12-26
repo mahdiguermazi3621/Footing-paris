@@ -1,1 +1,1 @@
-{"name": "Footing Paris", "short_name": "Footing", "start_url": "./", "display": "standalone", "background_color": "#0b6e54", "theme_color": "#0b6e54", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}
+{"name": "Footing Paris", "short_name": "Footing", "start_url": "./", "display": "standalone", "background_color": "#002654", "theme_color": "#002654", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}]}

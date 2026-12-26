@@ -1,5 +1,26 @@
 // français | anglais | espagnol | chinois | arabe | allemand
-const TEXTES = `📷 Prendre une photo|📷 Take a photo|📷 Hacer una foto|📷 拍照|📷 التقط صورة|📷 Foto aufnehmen
+const TEXTES = `🎲 Surprends-moi (5 km)|🎲 Surprise me (5 km)|🎲 Sorpréndeme (5 km)|🎲 给我惊喜（5公里）|🎲 فاجئني (5 كم)|🎲 Überrasch mich (5 km)
+🏛️ Monuments|🏛️ Monuments|🏛️ Monumentos|🏛️ 名胜|🏛️ المعالم|🏛️ Denkmäler
+🌊 Au bord de la Seine|🌊 Along the Seine|🌊 A orillas del Sena|🌊 塞纳河畔|🌊 على ضفاف السين|🌊 An der Seine
+🌳 Parcs au calme|🌳 Quiet parks|🌳 Parques tranquilos|🌳 宁静公园|🌳 حدائق هادئة|🌳 Ruhige Parks
+Le Louvre fut une forteresse avant de devenir un musée.|The Louvre was a fortress before becoming a museum.|El Louvre fue una fortaleza antes de ser museo.|卢浮宫在成为博物馆前是一座要塞。|كان اللوفر حصنًا قبل أن يصبح متحفًا.|Der Louvre war erst Festung, dann Museum.
+Malgré son nom, le Pont Neuf est le plus ancien pont de Paris encore debout.|Despite its name, Pont Neuf is the oldest standing bridge in Paris.|Pese a su nombre, el Pont Neuf es el puente más antiguo de París en pie.|新桥虽名“新”，却是巴黎现存最古老的桥。|رغم اسمه، «الجسر الجديد» أقدم جسر قائم في باريس.|Trotz ihres Namens ist die Pont Neuf die älteste erhaltene Brücke von Paris.
+Le jardin du Luxembourg a été créé pour Marie de Médicis au XVIIe siècle.|The Luxembourg Gardens were created for Marie de Medici in the 17th century.|El jardín de Luxemburgo se creó para María de Médici en el siglo XVII.|卢森堡公园建于17世纪，为玛丽·德·美第奇而造。|أُنشئت حديقة لوكسمبورغ لماري دي ميديشي في القرن 17.|Der Jardin du Luxembourg entstand im 17. Jahrhundert für Maria de’ Medici.
+Photo : Wikipédia (crédits en touchant l’image)|Photo: Wikipedia (tap for credits)|Foto: Wikipedia (toque para créditos)|图片：维基百科（点按查看来源）|الصورة: ويكيبيديا (المس للمصدر)|Foto: Wikipedia (Antippen für Nachweis)
+C’est parti !|Let’s go!|¡Vamos!|出发！|هيا بنا!|Los geht’s!
+Kilomètre |Kilometre |Kilómetro |公里 |الكيلومتر |Kilometer 
+Voix pendant la course|Voice during run|Voz durante la carrera|跑步语音播报|الصوت أثناء الجري|Sprachansagen beim Lauf
+Thème automatique|Auto theme|Tema automático|自动主题|مظهر تلقائي|Design automatisch
+Thème clair|Light theme|Tema claro|浅色主题|مظهر فاتح|Helles Design
+Thème sombre|Dark theme|Tema oscuro|深色主题|مظهر داكن|Dunkles Design
+Mes badges|My badges|Mis insignias|我的徽章|أوسمتي|Meine Abzeichen
+Première sortie|First run|Primera salida|首次跑步|أول جولة|Erster Lauf
+5 km d’un coup|5 km in one go|5 km de una vez|一次跑5公里|5 كم دفعة واحدة|5 km am Stück
+25 km au total|25 km total|25 km en total|累计25公里|25 كم إجمالًا|25 km insgesamt
+3 semaines de suite|3 weeks in a row|3 semanas seguidas|连续3周|3 أسابيع متتالية|3 Wochen in Folge
+10 monuments découverts|10 landmarks found|10 monumentos descubiertos|发现10处名胜|10 معالم مكتشفة|10 Denkmäler entdeckt
+Monuments découverts : |Landmarks found: |Monumentos descubiertos: |已发现名胜：|المعالم المكتشفة: |Entdeckte Denkmäler: 
+📷 Prendre une photo|📷 Take a photo|📷 Hacer una foto|📷 拍照|📷 التقط صورة|📷 Foto aufnehmen
 Partager ma photo|Share my photo|Compartir mi foto|分享照片|شارك صورتي|Mein Foto teilen
 Photo illisible.|Cannot read photo.|No se puede leer la foto.|无法读取照片。|تعذرت قراءة الصورة.|Foto nicht lesbar.
 Partage impossible sur ce navigateur.|Sharing not supported here.|No se puede compartir aquí.|此浏览器无法分享。|المشاركة غير ممكنة في هذا المتصفح.|Teilen hier nicht möglich.
