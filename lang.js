@@ -1,5 +1,15 @@
 // français | anglais | espagnol | chinois | arabe | allemand
-const TEXTES = `Départ : adresse, monument, station…|Start: address, landmark, station…|Salida: dirección, monumento, estación…|起点：地址、景点、车站…|الانطلاق: عنوان، معلم، محطة…|Start: Adresse, Sehenswürdigkeit, Station…
+const TEXTES = `▶ Démarrer la course|▶ Start run|▶ Empezar carrera|▶ 开始跑步|▶ ابدأ الجري|▶ Lauf starten
+▶ Reprendre|▶ Resume|▶ Reanudar|▶ 继续|▶ استئناف|▶ Fortsetzen
+⏸ Pause|⏸ Pause|⏸ Pausa|⏸ 暂停|⏸ إيقاف مؤقت|⏸ Pause
+■ Terminer|■ Finish|■ Terminar|■ 结束|■ إنهاء|■ Beenden
+⚠️ Vous avez quitté le circuit.|⚠️ You left the route.|⚠️ Se ha salido de la ruta.|⚠️ 您已偏离路线。|⚠️ لقد خرجت عن المسار.|⚠️ Du hast die Strecke verlassen.
+Mes sorties|My runs|Mis salidas|我的跑步记录|جولاتي|Meine Läufe
+Objectif de la semaine (km)|Weekly goal (km)|Objetivo semanal (km)|每周目标（公里）|هدف الأسبوع (كم)|Wochenziel (km)
+Cette semaine : |This week: |Esta semana: |本周：|هذا الأسبوع: |Diese Woche: 
+Poids (kg), pour les calories|Weight (kg), for calories|Peso (kg), para calorías|体重（公斤），用于计算热量|الوزن (كغ) لحساب السعرات|Gewicht (kg), für Kalorien
+Les calories sont une estimation.|Calories are an estimate.|Las calorías son una estimación.|热量为估算值。|السعرات تقديرية.|Kalorien sind eine Schätzung.
+Départ : adresse, monument, station…|Start: address, landmark, station…|Salida: dirección, monumento, estación…|起点：地址、景点、车站…|الانطلاق: عنوان، معلم، محطة…|Start: Adresse, Sehenswürdigkeit, Station…
 Afficher ou réduire le panneau|Show or hide panel|Mostrar u ocultar panel|显示或收起面板|إظهار أو إخفاء اللوحة|Leiste ein-/ausblenden
 Distance la plus proche|Closest distance|Distancia más cercana|距离最接近|أقرب مسافة|Passendste Distanz
 Le plus plat|Flattest|El más llano|最平坦|الأكثر استواءً|Am flachsten

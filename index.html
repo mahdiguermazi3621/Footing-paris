@@ -57,10 +57,16 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <div id="actions" hidden><div class="ligne">
 <button id="gpx">⌚ GPX</button><button id="fav">⭐ Favori</button><button id="eau">💧 Eau, WC</button><button id="meteo">🌤️ Météo</button></div>
 <p id="info"></p></div>
+<p id="compteur"></p><p id="hors" role="alert"></p>
+<div class="ligne"><button id="lancer">▶ Démarrer la course</button><button id="finir" hidden>■ Terminer</button></div>
 <button id="suivi">Suivre ma position</button>
 <small>Aucun circuit n’est garanti sûr.</small>
 </div></section>
-<section id="favpage" class="page" hidden><h2>Favoris</h2><div id="favoris"></div></section>
+<section id="favpage" class="page" hidden><h2>Favoris</h2><div id="favoris"></div>
+<h2>Mes sorties</h2>
+<label>Objectif de la semaine (km)<input id="objectif" type="number" min="0"></label>
+<progress id="barre" value="0" max="1" style="width:100%"></progress><p id="semaine"></p>
+<div id="sorties"></div></section>
 <section id="sigpage" class="page" hidden><h2>Signalements</h2>
 <button id="signaler">Signaler un problème sur la carte</button>
 <small>Les signalements restent sur ce téléphone. Utilisez « Partager » pour les envoyer.</small>
@@ -70,6 +76,8 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <label>Clé OpenRouteService<input id="cle" type="password" autocomplete="off"></label>
 <label class="ligne"><input id="memo" type="checkbox" style="flex:0 0 24px"><span>Mémoriser la clé sur ce téléphone (à éviter sur un appareil partagé)</span></label>
 <label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
+<label>Poids (kg), pour les calories<input id="poids" type="number" min="30" max="250"></label>
+<small>Les calories sont une estimation.</small>
 <h3>Confidentialité et aide</h3>
 <p>Le départ tapé ou votre position est envoyé à OpenRouteService (HeiGIT). La carte vient d’OpenStreetMap. L’eau et les toilettes sont demandées à Overpass et la météo à Open-Meteo, avec des points du circuit. Le suivi de position n’est pas enregistré.</p>
 <p>Gardez l’écran allumé pendant le suivi. L’éclairage, la fréquentation et les horaires des parcs ne sont pas vérifiés.</p></section>
@@ -392,6 +400,100 @@ $('commencer').onclick = () => {
   if (!$('cle').value) aller('reglages');
 };
 </script>
+<script>
+let course = null;
+const duree = t => Math.floor(t/60000) + ':' + String(Math.floor(t/1000)%60).padStart(2,'0');
+const temps = () => course.cumul + (course.debut ? Date.now() - course.debut : 0);
+const calories = km => +$('poids').value > 0 ? Math.round(km * $('poids').value) + ' kcal' : '— kcal';
+function ecart(ici) {
+  const xy = p => carte.options.crs.project(L.latLng(p[1], p[0]));
+  const p = xy([ici.lng, ici.lat]);
+  let min = Infinity;
+  for (let i = 1; i < actif.points.length; i++) min = Math.min(min, L.LineUtil.pointToSegmentDistance(p, xy(actif.points[i-1]), xy(actif.points[i])));
+  return min * Math.cos(ici.lat * Math.PI / 180);
+}
+function peindre() {
+  if (!course) return;
+  const km = course.m / 1000, t = temps();
+  $('compteur').textContent = '⏱ ' + duree(t) + ' · ' + km.toFixed(2) + ' km · ' + (km > 0.05 ? duree(t/km) : '--') + ' /km · ' + calories(km);
+}
+async function ecouter() {
+  course.debut = Date.now();
+  course.repere = null;
+  try { course.ecran = await navigator.wakeLock.request('screen'); } catch (e) {}
+  course.veille = navigator.geolocation.watchPosition(p => {
+    if (p.coords.accuracy > 35) return;
+    const ici = L.latLng(p.coords.latitude, p.coords.longitude), t = p.timestamp;
+    if (course.point) course.point.setLatLng(ici);
+    else course.point = L.circleMarker(ici, {radius:8, color:'#fff', fillColor:'#1565ff', fillOpacity:1}).addTo(carte);
+    carte.panTo(ici);
+    const r = course.repere;
+    if (!r || t - course.vu > 20000) course.repere = {ici, t};
+    else {
+      const d = carte.distance(r.ici, ici);
+      if (d >= 6 && d / ((t - r.t)/1000) < 8) { course.m += d; course.repere = {ici, t}; }
+    }
+    course.vu = t;
+    const loin = actif && ecart(ici) > 50;
+    if (loin && !course.loin && navigator.vibrate) navigator.vibrate([400,200,400]);
+    course.loin = loin;
+    $('hors').textContent = loin ? '⚠️ Vous avez quitté le circuit.' : '';
+  }, () => $('hors').textContent = 'Position refusée ou introuvable.', {enableHighAccuracy:true});
+}
+function suspendre() {
+  course.cumul = temps();
+  course.debut = null;
+  navigator.geolocation.clearWatch(course.veille);
+  if (course.ecran) course.ecran.release().catch(() => {});
+}
+$('lancer').onclick = () => {
+  if (course && course.debut) { suspendre(); $('lancer').textContent = '▶ Reprendre'; }
+  else {
+    if (!course) {
+      if (veille !== null) arreter('');
+      course = {m:0, cumul:0, horloge:setInterval(peindre, 1000)};
+    }
+    ecouter();
+    $('lancer').textContent = '⏸ Pause';
+    $('finir').hidden = false;
+  }
+  peindre();
+};
+$('finir').onclick = () => {
+  if (course.debut) suspendre();
+  clearInterval(course.horloge);
+  if (course.point) course.point.remove();
+  if (course.m > 50) ecrire('sorties', [{quand:Date.now(), m:course.m, t:course.cumul, kcal:calories(course.m/1000)}, ...lire('sorties')]);
+  course = null;
+  $('lancer').textContent = '▶ Démarrer la course';
+  $('finir').hidden = true;
+  $('compteur').textContent = $('hors').textContent = '';
+  afficherSorties();
+};
+function afficherSorties() {
+  const liste = lire('sorties'), lundi = new Date();
+  lundi.setHours(0,0,0,0);
+  lundi.setDate(lundi.getDate() - (lundi.getDay() + 6) % 7);
+  const fait = liste.filter(x => x.quand >= lundi).reduce((t, x) => t + x.m/1000, 0), but = +$('objectif').value;
+  $('barre').value = but > 0 ? Math.min(fait/but, 1) : 0;
+  $('semaine').textContent = 'Cette semaine : ' + fait.toFixed(1) + ' km' + (but > 0 ? ' / ' + but + ' km' : '');
+  $('sorties').textContent = '';
+  liste.forEach((x, i) => {
+    const p = document.createElement('p');
+    p.textContent = new Date(x.quand).toLocaleDateString(langue) + ' · ' + (x.m/1000).toFixed(2) + ' km · ' + duree(x.t) + ' · ' + x.kcal;
+    $('sorties').append(p);
+    bouton($('sorties'), 'Supprimer', () => { liste.splice(i, 1); ecrire('sorties', liste); afficherSorties(); });
+  });
+}
+['poids','objectif'].forEach(id => {
+  try { $(id).value = localStorage.getItem(id) || ''; } catch (e) {}
+  $(id).onchange = () => {
+    try { localStorage.setItem(id, $(id).value); } catch (e) {}
+    afficherSorties();
+  };
+});
+</script>
 <script src="lang.js"></script>
+<script>afficherSorties();</script>
 </body>
 </html>
