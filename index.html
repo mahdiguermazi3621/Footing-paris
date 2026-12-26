@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Footing Paris</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#0b6e54">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--fond:#eef3f1;--texte:#12302b;--carte:#fff;--vert:#0b6e54}
@@ -33,6 +36,8 @@ small{display:block}
 <small>Votre départ (adresse ou position) est envoyé à OpenRouteService (HeiGIT) pour calculer les boucles. La carte vient d’OpenStreetMap.</small>
 <button id="go">Trouver mes circuits</button>
 <p id="msg" role="status"></p>
+<button id="suivi">Suivre ma position</button>
+<small>Le suivi reste affiché sur la carte et n’est pas enregistré. Gardez l’écran allumé.</small>
 <div id="map"></div>
 <div id="liste"></div>
 <small>Aucun circuit n’est garanti sûr. L’éclairage, la fréquentation et les horaires des parcs ne sont pas encore vérifiés.</small>
@@ -82,6 +87,28 @@ function montrer(c, bouton) {
   document.querySelectorAll('#liste button').forEach(b => b.classList.toggle('actif', b === bouton));
 }
 
+let veille = null, moi = null;
+function arreter(message) {
+  navigator.geolocation.clearWatch(veille);
+  veille = null;
+  if (moi) moi.remove();
+  moi = null;
+  $('suivi').textContent = 'Suivre ma position';
+  $('msg').textContent = message;
+}
+$('suivi').onclick = () => {
+  if (veille !== null) return arreter('Suivi arrêté.');
+  $('suivi').textContent = 'Arrêter le suivi';
+  veille = navigator.geolocation.watchPosition(p => {
+    const ici = [p.coords.latitude, p.coords.longitude];
+    if (moi) moi.setLatLng(ici);
+    else {
+      moi = L.circleMarker(ici, {radius:8, color:'#fff', fillColor:'#1565ff', fillOpacity:1}).addTo(carte);
+      carte.setView(ici, 16);
+    }
+  }, () => arreter('Position refusée ou introuvable.'), {enableHighAccuracy:true});
+};
+
 $('go').onclick = async () => {
   const cle = $('cle').value.trim(), valeur = +$('valeur').value, allure = +$('allure').value;
   if (!cle || valeur <= 0 || allure <= 0) { $('msg').textContent = 'Remplissez la clé, la valeur et l’allure.'; return; }
@@ -93,11 +120,18 @@ $('go').onclick = async () => {
   try {
     const start = await depart(cle);
     const circuits = await Promise.all([1,2,3].map(async seed => {
-      const d = await appel(API + '/openrouteservice/v2/directions/foot-walking/geojson', {
+      const boucle = longueur => appel(API + '/openrouteservice/v2/directions/foot-walking/geojson', {
         method:'POST',
         headers:{Authorization:cle, 'Content-Type':'application/json'},
-        body:JSON.stringify({coordinates:[start], elevation:true, options:{round_trip:{length:Math.round(km*1000), points:4, seed}}})
+        body:JSON.stringify({coordinates:[start], elevation:true, options:{round_trip:{length:Math.round(longueur), points:4, seed}}})
       });
+      const ecart = r => Math.abs(r.features[0].properties.summary.distance - km*1000);
+      let d = await boucle(km*1000);
+      if (ecart(d) > km*100) {
+        // second essai corrigé, gardé seulement s'il est meilleur
+        const e = await boucle(km*1000 * km*1000 / d.features[0].properties.summary.distance).catch(() => null);
+        if (e && ecart(e) < ecart(d)) d = e;
+      }
       const f = d.features[0], points = f.geometry.coordinates;
       return {points, km:f.properties.summary.distance/1000, montee:f.properties.ascent, vus:lieux(points)};
     }));
