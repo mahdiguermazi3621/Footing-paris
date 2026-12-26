@@ -20,6 +20,7 @@ button:disabled{opacity:.5}
 #liste button{background:var(--carte);color:var(--texte);text-align:left;font-weight:400}
 #liste button.actif{border-width:3px}
 small{display:block}
+#sugg button{background:var(--carte);color:var(--texte);text-align:left;font-weight:400;margin:2px 0}
 </style>
 </head>
 <body>
@@ -31,9 +32,10 @@ small{display:block}
 <input id="valeur" type="number" value="5" min="1" aria-label="Distance ou durée">
 <label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
 <label>Préférence<select id="pref"><option value="distance">Distance la plus proche</option><option value="plat">Le plus plat</option><option value="tour">Le plus touristique</option></select></label>
-<input id="adresse" placeholder="Adresse de départ à Paris" aria-label="Adresse de départ">
+<input id="adresse" placeholder="Départ : adresse, monument, station…" aria-label="Adresse de départ" autocomplete="off">
+<div id="sugg"></div>
 <button id="gps">Utiliser ma position</button>
-<small>Votre départ (adresse ou position) est envoyé à OpenRouteService (HeiGIT) pour calculer les boucles. La carte vient d’OpenStreetMap.</small>
+<small>Le texte tapé comme départ, ou votre position, est envoyé à OpenRouteService (HeiGIT) pour les suggestions et les boucles. La carte vient d’OpenStreetMap.</small>
 <button id="go">Trouver mes circuits</button>
 <p id="msg" role="status"></p>
 <button id="suivi">Suivre ma position</button>
@@ -51,8 +53,45 @@ const carte = L.map('map').setView([48.8566,2.3522],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(carte);
 let position = null, trace = null;
 
-$('adresse').oninput = () => position = null;
+let attente, demande = null;
+function vider() {
+  clearTimeout(attente);
+  if (demande) demande.abort();
+  $('sugg').textContent = '';
+}
+const TYPES = {venue:'Lieu', address:'Adresse', street:'Rue', neighbourhood:'Quartier'};
+$('adresse').oninput = () => {
+  position = null;
+  vider();
+  const q = $('adresse').value.trim(), cle = $('cle').value.trim();
+  if (q.length < 3) return;
+  if (!cle) { $('msg').textContent = 'Saisissez d’abord votre clé pour voir les suggestions.'; return; }
+  // on attend une pause dans la frappe pour économiser le quota
+  attente = setTimeout(async () => {
+    demande = new AbortController();
+    try {
+      const p = new URLSearchParams({api_key:cle, text:q, lang:'fr', size:8, 'focus.point.lat':48.8566, 'focus.point.lon':2.3522, 'boundary.rect.min_lat':48.815, 'boundary.rect.max_lat':48.903, 'boundary.rect.min_lon':2.224, 'boundary.rect.max_lon':2.470});
+      const d = await appel(API + '/pelias/v1/autocomplete?' + p, {signal:demande.signal});
+      $('msg').textContent = d.features.length ? '' : 'Aucune suggestion. Essayez un autre nom.';
+      d.features.forEach(f => {
+        const b = document.createElement('button');
+        b.textContent = f.properties.label + (TYPES[f.properties.layer] ? ' (' + TYPES[f.properties.layer] + ')' : '');
+        b.onclick = () => {
+          position = f.geometry.coordinates;
+          $('adresse').value = f.properties.label;
+          vider();
+          carte.setView([position[1], position[0]], 15);
+          $('msg').textContent = 'Départ choisi.';
+        };
+        $('sugg').append(b);
+      });
+    } catch (e) {
+      if (e.name !== 'AbortError') $('msg').textContent = 'Suggestions indisponibles. ' + e.message;
+    }
+  }, 500);
+};
 $('gps').onclick = () => {
+  vider();
   $('msg').textContent = 'Recherche de votre position…';
   navigator.geolocation.getCurrentPosition(p => {
     position = [p.coords.longitude, p.coords.latitude];
@@ -110,6 +149,7 @@ $('suivi').onclick = () => {
 };
 
 $('go').onclick = async () => {
+  vider();
   const cle = $('cle').value.trim(), valeur = +$('valeur').value, allure = +$('allure').value;
   if (!cle || valeur <= 0 || allure <= 0) { $('msg').textContent = 'Remplissez la clé, la valeur et l’allure.'; return; }
   const km = $('mode').value === 'km' ? valeur : valeur / allure;
