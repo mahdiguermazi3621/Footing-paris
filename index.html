@@ -12,51 +12,68 @@
 :root{--fond:#eef3f1;--texte:#12302b;--carte:#fff;--vert:#0b6e54}
 @media(prefers-color-scheme:dark){:root{--fond:#10201d;--texte:#e6f0ed;--carte:#19302b;--vert:#3fbf98;color-scheme:dark}}
 body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--fond);color:var(--texte)}
-main{max-width:600px;margin:auto;padding:16px}
-input,select,button{box-sizing:border-box;width:100%;padding:12px;margin:4px 0;font:inherit;border:1px solid var(--vert);border-radius:8px;background:var(--carte);color:var(--texte)}
-button{background:var(--vert);color:var(--fond);font-weight:600}
-button:disabled{opacity:.5}
-#map{height:55vh;margin:12px 0;border-radius:8px}
-#liste button{background:var(--carte);color:var(--texte);text-align:left;font-weight:400}
-#liste button.actif{border-width:3px}
+input,select,button{box-sizing:border-box;width:100%;padding:11px;margin:4px 0;font:inherit;border:1px solid var(--vert);border-radius:12px;background:var(--carte);color:var(--texte)}
+[hidden]{display:none!important}
 small{display:block}
-#sugg button{background:var(--carte);color:var(--texte);text-align:left;font-weight:400;margin:2px 0}
+#map{position:fixed;inset:0 0 62px 0}
+.leaflet-top{top:70px}
+.haut{position:fixed;top:8px;left:8px;right:8px;z-index:1000}
+.ligne{display:flex;gap:6px}
+.ligne>*{flex:1}
+#gps{flex:0 0 52px}
+#sugg{max-height:40vh;overflow:auto}
+#sugg button{text-align:left;margin:2px 0}
+.feuille{position:fixed;left:0;right:0;bottom:62px;max-height:48vh;overflow:auto;z-index:999;background:var(--fond);padding:6px 12px;border-radius:20px 20px 0 0;box-shadow:0 -2px 10px #0004}
+.feuille.reduite>:not(#plier){display:none}
+#go,.choisi{background:var(--vert);color:var(--fond);font-weight:700}
+#go:disabled::after{content:"";display:inline-block;width:14px;height:14px;margin-left:8px;border:3px solid;border-right-color:transparent;border-radius:50%;animation:tourne .8s linear infinite}
+@keyframes tourne{to{transform:rotate(360deg)}}
+#liste{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+#liste button{flex:0 0 78%;scroll-snap-align:start;text-align:left}
+#liste button.actif{border-width:3px}
+#liste b{display:block;font-size:1.3em}
+.page,#accueil{position:fixed;inset:0 0 62px 0;overflow:auto;z-index:1100;background:var(--fond);padding:12px 16px}
+#accueil{inset:0;z-index:1300}
+nav{position:fixed;left:0;right:0;bottom:0;height:62px;display:flex;background:var(--carte);z-index:1200}
+nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 </style>
 </head>
 <body>
-<main>
-<h1>Footing Paris</h1>
-<label>Clé OpenRouteService<input id="cle" type="password" autocomplete="off"></label>
-<small>La clé n’est pas enregistrée par cette page.</small>
-<label>Choisir par<select id="mode"><option value="km">Distance (km)</option><option value="min">Durée (minutes)</option></select></label>
-<input id="valeur" type="number" value="5" min="1" aria-label="Distance ou durée">
-<label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
-<label>Préférence<select id="pref"><option value="distance">Distance la plus proche</option><option value="plat">Le plus plat</option><option value="tour">Le plus touristique</option></select></label>
+<div id="map"></div>
+<section id="courir">
+<div class="haut"><div class="ligne">
 <input id="adresse" placeholder="Départ : adresse, monument, station…" aria-label="Adresse de départ" autocomplete="off">
-<div id="sugg"></div>
-<button id="gps">Utiliser ma position</button>
-<small>Le texte tapé comme départ, ou votre position, est envoyé à OpenRouteService (HeiGIT) pour les suggestions et les boucles. La carte vient d’OpenStreetMap.</small>
+<button id="gps" aria-label="Utiliser ma position">📍</button></div>
+<div id="sugg"></div></div>
+<div class="feuille">
+<button id="plier">Afficher ou réduire le panneau</button>
+<div class="ligne" id="rapides"><button data-km="3">3 km</button><button data-km="5" class="choisi">5 km</button><button data-km="10">10 km</button></div>
+<div class="ligne"><select id="mode" aria-label="Choisir par"><option value="km">Distance (km)</option><option value="min">Durée (min)</option></select>
+<input id="valeur" type="number" value="5" min="1" aria-label="Distance ou durée"></div>
+<select id="pref" aria-label="Préférence"><option value="distance">Distance la plus proche</option><option value="plat">Le plus plat</option><option value="tour">Le plus touristique</option></select>
 <button id="go">Trouver mes circuits</button>
 <p id="msg" role="status"></p>
-<button id="suivi">Suivre ma position</button>
-<small>Le suivi reste affiché sur la carte et n’est pas enregistré. Gardez l’écran allumé.</small>
-<div id="map"></div>
 <div id="liste"></div>
-<div id="actions" hidden>
-<button id="gpx">Exporter en GPX</button>
-<button id="fav">Ajouter aux favoris</button>
-<button id="eau">Voir eau et toilettes</button>
-<button id="meteo">Météo et qualité de l’air</button>
-<p id="info"></p>
-</div>
-<h2>Favoris</h2>
-<div id="favoris"></div>
-<h2>Signalements</h2>
+<div id="actions" hidden><div class="ligne">
+<button id="gpx">⌚ GPX</button><button id="fav">⭐ Favori</button><button id="eau">💧 Eau, WC</button><button id="meteo">🌤️ Météo</button></div>
+<p id="info"></p></div>
+<button id="suivi">Suivre ma position</button>
+<small>Aucun circuit n’est garanti sûr.</small>
+</div></section>
+<section id="favpage" class="page" hidden><h2>Favoris</h2><div id="favoris"></div></section>
+<section id="sigpage" class="page" hidden><h2>Signalements</h2>
 <button id="signaler">Signaler un problème sur la carte</button>
 <small>Les signalements restent sur ce téléphone. Utilisez « Partager » pour les envoyer.</small>
-<div id="signalements"></div>
-<small>Aucun circuit n’est garanti sûr. L’éclairage, la fréquentation et les horaires des parcs ne sont pas encore vérifiés.</small>
-</main>
+<div id="signalements"></div></section>
+<section id="reglages" class="page" hidden><h2>Réglages</h2>
+<label>Clé OpenRouteService<input id="cle" type="password" autocomplete="off"></label>
+<label class="ligne"><input id="memo" type="checkbox" style="flex:0 0 24px"><span>Mémoriser la clé sur ce téléphone (à éviter sur un appareil partagé)</span></label>
+<label>Allure (min/km)<input id="allure" type="number" value="6.5" step="0.5" min="3"></label>
+<h3>Confidentialité et aide</h3>
+<p>Le départ tapé ou votre position est envoyé à OpenRouteService (HeiGIT). La carte vient d’OpenStreetMap. L’eau et les toilettes sont demandées à Overpass et la météo à Open-Meteo, avec des points du circuit. Le suivi de position n’est pas enregistré.</p>
+<p>Gardez l’écran allumé pendant le suivi. L’éclairage, la fréquentation et les horaires des parcs ne sont pas vérifiés.</p></section>
+<nav><button data-page="courir" class="choisi">🏃<br>Courir</button><button data-page="favpage">⭐<br>Favoris</button><button data-page="sigpage">⚠️<br>Signalements</button><button data-page="reglages">⚙️<br>Réglages</button></nav>
+<div id="accueil" hidden><h1>Footing Paris</h1><p>Choisissez votre départ.<br>Indiquez une distance ou une durée.<br>Comparez trois boucles et partez courir.</p><button id="commencer">Commencer</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -140,7 +157,7 @@ function montrer(c, bouton) {
   $('actions').hidden = false;
   if (trace) trace.remove();
   trace = L.polyline(c.points.map(p => [p[1], p[0]]), {color:'#e0457b', weight:5}).addTo(carte);
-  carte.fitBounds(trace.getBounds());
+  carte.fitBounds(trace.getBounds(), {paddingTopLeft:[20,80], paddingBottomRight:[20, innerHeight*0.45]});
   document.querySelectorAll('#liste button').forEach(b => b.classList.toggle('actif', b === bouton));
 }
 
@@ -201,7 +218,9 @@ $('go').onclick = async () => {
       : Math.abs(a.km - km) - Math.abs(b.km - km));
     circuits.forEach((c,i) => {
       const b = document.createElement('button');
-      b.textContent = (i ? 'Circuit ' + (i+1) : 'Recommandé') + ' : ' + c.km.toFixed(1) + ' km, environ ' + Math.round(c.km*allure) + ' min, montée ' + (c.montee == null ? 'inconnue' : Math.round(c.montee) + ' m') + (c.vus.length ? '. Près de : ' + c.vus.join(', ') : '');
+      const titre = document.createElement('b');
+      titre.textContent = c.km.toFixed(1) + ' km · ' + Math.round(c.km*allure) + ' min';
+      b.append(titre, (i ? 'Circuit ' + (i+1) : 'Recommandé') + '. Montée : ' + (c.montee == null ? 'inconnue' : Math.round(c.montee) + ' m') + (c.vus.length ? '. Près de : ' + c.vus.join(', ') : ''));
       b.onclick = () => montrer(c, b);
       $('liste').append(b);
       if (!i) montrer(c, b);
@@ -241,7 +260,7 @@ function afficherFavoris() {
   const liste = lire('favoris');
   $('favoris').textContent = liste.length ? '' : 'Aucun favori.';
   liste.forEach((c, i) => {
-    bouton($('favoris'), 'Voir : ' + c.nom, () => { montrer(c); $('map').scrollIntoView(); });
+    bouton($('favoris'), 'Voir : ' + c.nom, () => { montrer(c); aller('courir'); });
     bouton($('favoris'), 'Supprimer : ' + c.nom, () => { liste.splice(i, 1); ecrire('favoris', liste); afficherFavoris(); });
   });
 }
@@ -306,7 +325,7 @@ let enSignalement = false;
 $('signaler').onclick = () => {
   enSignalement = true;
   $('msg').textContent = 'Touchez l’endroit du problème sur la carte.';
-  $('map').scrollIntoView();
+  aller('courir');
 };
 carte.on('click', e => {
   if (!enSignalement) return;
@@ -319,6 +338,51 @@ carte.on('click', e => {
 
 afficherFavoris();
 afficherAlertes();
+
+carte.zoomControl.remove();
+carte.attributionControl.setPosition('topright');
+function aller(page) {
+  ['courir','favpage','sigpage','reglages'].forEach(id => $(id).hidden = id !== page);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('choisi', b.dataset.page === page));
+  if (page === 'courir') document.querySelector('.feuille').classList.remove('reduite');
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => aller(b.dataset.page));
+$('plier').onclick = () => document.querySelector('.feuille').classList.toggle('reduite');
+$('signaler').addEventListener('click', () => {
+  document.querySelector('.feuille').classList.add('reduite');
+  alert('Touchez l’endroit du problème sur la carte.');
+});
+carte.on('click', () => document.querySelector('.feuille').classList.remove('reduite'));
+function marquer(km) {
+  document.querySelectorAll('#rapides button').forEach(b => b.classList.toggle('choisi', $('mode').value === 'km' && b.dataset.km === km));
+}
+document.querySelectorAll('#rapides button').forEach(b => b.onclick = () => {
+  $('mode').value = 'km';
+  $('valeur').value = b.dataset.km;
+  marquer(b.dataset.km);
+});
+$('valeur').addEventListener('input', () => marquer($('valeur').value));
+$('mode').onchange = () => {
+  $('valeur').value = $('mode').value === 'km' ? 5 : 30;
+  marquer($('valeur').value);
+};
+function garderCle() {
+  try {
+    if ($('memo').checked) localStorage.setItem('cle', $('cle').value.trim());
+    else localStorage.removeItem('cle');
+  } catch (e) {}
+}
+$('memo').onchange = $('cle').oninput = garderCle;
+try {
+  $('cle').value = localStorage.getItem('cle') || '';
+  $('memo').checked = !!$('cle').value;
+  $('accueil').hidden = !!localStorage.getItem('vu');
+} catch (e) {}
+$('commencer').onclick = () => {
+  $('accueil').hidden = true;
+  try { localStorage.setItem('vu', '1'); } catch (e) {}
+  if (!$('cle').value) aller('reglages');
+};
 </script>
 </body>
 </html>
