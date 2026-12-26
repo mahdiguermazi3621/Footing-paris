@@ -17,39 +17,12 @@ $('surprise').onclick = () => {
     $('go').click();
   };
   const ailleurs = () => {
-    const m = MONUMENTS[Math.floor(Math.random()*MONUMENTS.length)];
+    const m = MONUMENTS[Math.floor(Math.random()*MONUMENTS.length)] || [ville.nom, ville.lat, ville.lon];
     partir([m[2], m[1]], m[0]);
   };
-  navigator.geolocation.getCurrentPosition(p => {
-    const {latitude:a, longitude:o} = p.coords;
-    a > 48.815 && a < 48.903 && o > 2.224 && o < 2.47 ? partir([o, a], '📍') : ailleurs();
-  }, ailleurs);
+  // la position réelle est utilisée partout dans le monde
+  navigator.geolocation.getCurrentPosition(q => partir([q.coords.longitude, q.coords.latitude], '📍'), ailleurs);
 };
-
-const THEMES = [
-  {nom:'🏛️ Monuments', wiki:'Palais_du_Louvre', histoire:'Le Louvre fut une forteresse avant de devenir un musée.', via:[[2.3376,48.8606],[2.3212,48.8656],[2.3126,48.8566],[2.3266,48.86]]},
-  {nom:'🌊 Au bord de la Seine', wiki:'Pont_Neuf', histoire:'Malgré son nom, le Pont Neuf est le plus ancien pont de Paris encore debout.', via:[[2.3414,48.857],[2.3226,48.8632],[2.2923,48.8598],[2.3196,48.8625]]},
-  {nom:'🌳 Parcs au calme', wiki:'Jardin_du_Luxembourg', histoire:'Le jardin du Luxembourg a été créé pour Marie de Médicis au XVIIe siècle.', via:[[2.3372,48.8489],[2.3325,48.8462],[2.337,48.8432],[2.3405,48.8462]]}
-];
-THEMES.forEach(t => bouton($('themes'), t.nom, async () => {
-  const cle = $('cle').value.trim();
-  if (!cle) return aller('reglages');
-  $('msg').textContent = 'Calcul des boucles…';
-  try {
-    const d = await appel(API + '/openrouteservice/v2/directions/foot-walking/geojson', {method:'POST', headers:{Authorization:cle, 'Content-Type':'application/json'}, body:JSON.stringify({coordinates:[...t.via, t.via[0]], elevation:true})});
-    const f = d.features[0], km = f.properties.summary.distance/1000;
-    montrer({points:f.geometry.coordinates, km});
-    $('msg').textContent = t.nom + ' · ' + km.toFixed(1) + ' km';
-    $('recit').textContent = t.histoire;
-    $('image').hidden = true;
-    const w = await appel('https://fr.wikipedia.org/api/rest_v1/page/summary/' + t.wiki);
-    if (w.thumbnail) {
-      $('image').hidden = false;
-      $('image').href = w.content_urls.mobile.page;
-      $('image').firstElementChild.src = w.thumbnail.source;
-    }
-  } catch (e) { $('msg').textContent = e.message; }
-}));
 
 // voix, monuments découverts et tracé de la course
 $('lancer').addEventListener('click', () => {
@@ -82,11 +55,11 @@ $('finir').addEventListener('click', () => {
   const k = 900 / Math.max(Math.max(...xs)-x0, y1-Math.min(...ys), 1);
   x.strokeStyle = '#fff'; x.lineWidth = 14; x.lineJoin = x.lineCap = 'round';
   x.beginPath(); xy.forEach(p => x.lineTo(90 + (p.x-x0)*k, 180 + (y1-p.y)*k)); x.stroke();
-  x.fillStyle = '#fff'; x.font = 'bold 64px sans-serif'; x.fillText('Footing Paris', 90, 110);
+  x.fillStyle = '#fff'; x.font = 'bold 64px sans-serif'; x.fillText('Footing Monde', 90, 110);
   x.fillText(km.toFixed(2) + ' km · ' + duree(t), 90, 1200);
   x.fillStyle = '#ce1126'; x.fillRect(90, 1240, 200, 12);
   c.toBlob(b => {
-    photo = new File([b], 'footing-paris.png', {type:'image/png'});
+    photo = new File([b], 'footing-monde.png', {type:'image/png'});
     $('apercu').src = URL.createObjectURL(b);
     $('apercu').hidden = $('envoyer').hidden = false;
   });

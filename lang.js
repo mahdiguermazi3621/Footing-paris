@@ -1,5 +1,11 @@
 // français | anglais | espagnol | chinois | arabe | allemand
-const TEXTES = `🎲 Surprends-moi (5 km)|🎲 Surprise me (5 km)|🎲 Sorpréndeme (5 km)|🎲 给我惊喜（5公里）|🎲 فاجئني (5 كم)|🎲 Überrasch mich (5 km)
+const TEXTES = `🔎 Changer de ville|🔎 Change city|🔎 Cambiar ciudad|🔎 切换城市|🔎 تغيير المدينة|🔎 Stadt wechseln
+Chargement des lieux…|Loading places…|Cargando lugares…|正在加载地点…|جارٍ تحميل الأماكن…|Orte werden geladen…
+Peu de lieux connus ici.|Few known places here.|Pocos lugares conocidos aquí.|此处已知地点较少。|أماكن معروفة قليلة هنا.|Hier sind wenige Orte bekannt.
+Lieux indisponibles. Réessayez plus tard.|Places unavailable. Try later.|Lugares no disponibles. Intente más tarde.|地点暂不可用，请稍后再试。|الأماكن غير متاحة، حاول لاحقًا.|Orte nicht verfügbar. Später erneut.
+Ville introuvable.|City not found.|Ciudad no encontrada.|未找到城市。|المدينة غير موجودة.|Stadt nicht gefunden.
+Recherche indisponible.|Search unavailable.|Búsqueda no disponible.|搜索不可用。|البحث غير متاح.|Suche nicht verfügbar.
+🎲 Surprends-moi (5 km)|🎲 Surprise me (5 km)|🎲 Sorpréndeme (5 km)|🎲 给我惊喜（5公里）|🎲 فاجئني (5 كم)|🎲 Überrasch mich (5 km)
 🏛️ Monuments|🏛️ Monuments|🏛️ Monumentos|🏛️ 名胜|🏛️ المعالم|🏛️ Denkmäler
 🌊 Au bord de la Seine|🌊 Along the Seine|🌊 A orillas del Sena|🌊 塞纳河畔|🌊 على ضفاف السين|🌊 An der Seine
 🌳 Parcs au calme|🌳 Quiet parks|🌳 Parques tranquilos|🌳 宁静公园|🌳 حدائق هادئة|🌳 Ruhige Parks

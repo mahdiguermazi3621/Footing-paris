@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Footing Paris</title>
+<title>Footing Monde</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png">
 <meta name="theme-color" content="#002654">
@@ -51,6 +51,7 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <div id="sugg"></div></div>
 <div class="feuille">
 <button id="plier">Afficher ou réduire le panneau</button>
+<div class="ligne"><input id="ville" aria-label="Ville" placeholder="Ville"><button id="chercher">🔎 Changer de ville</button></div><div id="villes"></div>
 <button id="surprise" class="choisi">🎲 Surprends-moi (5 km)</button>
 <div class="ligne" id="themes"></div><p id="recit"></p><a id="image" target="_blank" hidden><img alt="" style="width:100%;border-radius:12px"><small>Photo : Wikipédia (crédits en touchant l’image)</small></a>
 <div class="ligne" id="rapides"><button data-km="3">3 km</button><button data-km="5" class="choisi">5 km</button><button data-km="10">10 km</button></div>
@@ -95,7 +96,7 @@ nav button{border:0;margin:0;border-radius:0;font-size:12px;padding:4px}
 <p>Le départ tapé ou votre position est envoyé à OpenRouteService (HeiGIT). La carte vient d’OpenStreetMap. L’eau et les toilettes sont demandées à Overpass et la météo à Open-Meteo, avec des points du circuit. Le suivi de position n’est pas enregistré.</p>
 <p>Gardez l’écran allumé pendant le suivi. L’éclairage, la fréquentation et les horaires des parcs ne sont pas vérifiés.</p></section>
 <nav><button data-page="courir" class="choisi">🏃<br>Courir</button><button data-page="favpage">⭐<br>Favoris</button><button data-page="sigpage">⚠️<br>Signalements</button><button data-page="reglages">⚙️<br>Réglages</button></nav>
-<div id="accueil" hidden><h1>Footing Paris</h1><select class="langue" aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option><option value="de">Deutsch</option></select><p>Choisissez votre départ.<br>Indiquez une distance ou une durée.<br>Comparez trois boucles et partez courir.</p><button id="commencer">Commencer</button></div>
+<div id="accueil" hidden><h1>Footing Monde</h1><select class="langue" aria-label="Language"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="zh">中文</option><option value="ar">العربية</option><option value="de">Deutsch</option></select><p>Choisissez votre départ.<br>Indiquez une distance ou une durée.<br>Comparez trois boucles et partez courir.</p><button id="commencer">Commencer</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -129,7 +130,7 @@ $('adresse').oninput = () => {
   attente = setTimeout(async () => {
     demande = new AbortController();
     try {
-      const p = new URLSearchParams({api_key:cle, text:q, lang:langue, size:8, 'focus.point.lat':48.8566, 'focus.point.lon':2.3522, 'boundary.rect.min_lat':48.815, 'boundary.rect.max_lat':48.903, 'boundary.rect.min_lon':2.224, 'boundary.rect.max_lon':2.470});
+      const p = new URLSearchParams({api_key:cle, text:q, lang:langue, size:8, 'focus.point.lat':ville.lat, 'focus.point.lon':ville.lon, 'boundary.circle.lat':ville.lat, 'boundary.circle.lon':ville.lon, 'boundary.circle.radius':30});
       const d = await appel(API + '/pelias/v1/autocomplete?' + p, {signal:demande.signal});
       $('msg').textContent = d.features.length ? '' : 'Aucune suggestion. Essayez un autre nom.';
       d.features.forEach(f => {
@@ -169,7 +170,7 @@ async function depart(cle) {
   if (position) return position;
   const q = $('adresse').value.trim();
   if (!q) throw new Error('Saisissez une adresse ou utilisez votre position.');
-  const d = await appel(API + '/pelias/v1/search?api_key=' + encodeURIComponent(cle) + '&focus.point.lat=48.8566&focus.point.lon=2.3522&size=1&text=' + encodeURIComponent(q + ', Paris'));
+  const d = await appel(API + '/pelias/v1/search?api_key=' + encodeURIComponent(cle) + '&focus.point.lat=' + ville.lat + '&focus.point.lon=' + ville.lon + '&size=1&text=' + encodeURIComponent(q));
   if (!d.features.length) throw new Error('Adresse introuvable.');
   return d.features[0].geometry.coordinates;
 }
@@ -278,7 +279,7 @@ function bouton(parent, texte, action) {
 
 $('gpx').onclick = () => {
   const pts = actif.points.map(p => '<trkpt lat="' + p[1] + '" lon="' + p[0] + '">' + (p[2] == null ? '' : '<ele>' + p[2] + '</ele>') + '</trkpt>').join('');
-  const xml = '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Footing Paris" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Footing Paris</name><trkseg>' + pts + '</trkseg></trk></gpx>';
+  const xml = '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Footing Monde" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Footing Monde</name><trkseg>' + pts + '</trkseg></trk></gpx>';
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xml], {type:'application/gpx+xml'}));
   a.download = 'footing-' + actif.km.toFixed(1) + 'km.gpx';
@@ -343,7 +344,7 @@ function afficherAlertes() {
     $('signalements').append(p);
     L.circleMarker([s.lat, s.lon], {radius:8, color:'#e08600'}).bindTooltip(p.cloneNode(true)).addTo(alertes);
     bouton($('signalements'), 'Partager', async () => {
-      const texte = 'Footing Paris, ' + s.date + ' : ' + s.texte + ' https://www.openstreetmap.org/?mlat=' + s.lat + '&mlon=' + s.lon + '#map=18/' + s.lat + '/' + s.lon;
+      const texte = 'Footing Monde, ' + s.date + ' : ' + s.texte + ' https://www.openstreetmap.org/?mlat=' + s.lat + '&mlon=' + s.lon + '#map=18/' + s.lat + '/' + s.lon;
       try { await navigator.share({text:texte}); }
       catch (e) { if (e.name !== 'AbortError') prompt('Copiez ce message', texte); }
     });
@@ -520,7 +521,7 @@ $('fichier').onchange = async () => {
     c.height = img.height * k;
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
-    photo = new File([blob], 'footing-paris.jpg', {type:'image/jpeg'});
+    photo = new File([blob], 'footing-monde.jpg', {type:'image/jpeg'});
     $('apercu').src = URL.createObjectURL(blob);
     $('apercu').hidden = $('envoyer').hidden = false;
   } catch (e) { $('msg').textContent = 'Photo illisible.'; }
@@ -529,7 +530,7 @@ $('fichier').onchange = async () => {
 $('envoyer').onclick = async () => {
   try {
     if (!navigator.canShare || !navigator.canShare({files:[photo]})) throw new Error();
-    await navigator.share({files:[photo], text:'Footing Paris 🏃 ' + location.href.split('#')[0]});
+    await navigator.share({files:[photo], text:'Footing Monde 🏃 ' + location.href.split('#')[0]});
   } catch (e) {
     if (e.name !== 'AbortError') $('msg').textContent = 'Partage impossible sur ce navigateur.';
   }
@@ -537,6 +538,7 @@ $('envoyer').onclick = async () => {
 </script>
 <script src="lang.js"></script>
 <script src="plus.js"></script>
+<script src="monde.js"></script>
 <script>afficherSorties();</script>
 </body>
 </html>
